@@ -88,6 +88,35 @@ reasoning_effort = ""
 detail = ""
 ```
 
+Hosted OpenAI-compatible providers work the same way. Put the key in OMA's private
+`env` file under the variable named by `api_key_env`. Check each provider's current
+model list; the model names below are placeholders.
+
+```toml
+# OpenRouter (OPENROUTER_API_KEY=... in ~/.config/omarchy-voice/env)
+[vision]
+model = "provider/vision-model"
+protocol = "chat_completions"
+base_url = "https://openrouter.ai/api/v1"
+api_key_env = "OPENROUTER_API_KEY"
+reasoning_effort = ""
+detail = ""
+```
+
+```toml
+# Google Gemini through its OpenAI-compatible endpoint (GEMINI_API_KEY=...)
+[vision]
+model = "your-gemini-vision-model"
+protocol = "chat_completions"
+base_url = "https://generativelanguage.googleapis.com/v1beta/openai"
+api_key_env = "GEMINI_API_KEY"
+reasoning_effort = ""
+detail = ""
+```
+
+These presets apply to camera inspection only. The voice engines (`realtime` and
+`live`) still speak OpenAI's audio websocket protocol.
+
 The endpoint must implement streaming image input via Responses or Chat
 Completions. Vendor-specific APIs such as a native model-server chat endpoint
 need an adapter; this app does not pretend every VLM has the same API. Local

@@ -117,7 +117,7 @@ RETIRED_KEYS = {
 
 # Sections whose keys are namespaced rather than flattened, because the plain
 # names are already taken by another section.
-PREFIXED_SECTIONS = {"realtime", "live", "tasks", "network", "vision"}
+PREFIXED_SECTIONS = {"realtime", "live", "tasks", "network", "vision", "local"}
 
 # List-valued policy keys union with the built-in lists unless the matching
 # `*_replace` flag is set. Unknown keys are kept so doctor can report typos.
@@ -231,6 +231,23 @@ class Config:
     # Empty string disables it. Shape verified against the live API:
     # session.audio.input.transcription = {"model": ...}
     realtime_transcribe_model: str = "gpt-4o-mini-transcribe"
+
+    # --- local -------------------------------------------------------------
+    # Fully local engine: whisper.cpp server -> Ollama (or any OpenAI-compatible
+    # chat server) -> a text-to-speech command that writes raw PCM16 to stdout.
+    local_model: str = "qwen3:8b"  # must support tool calling
+    local_base_url: str = "http://127.0.0.1:11434/v1"
+    local_api_key_env: str = ""  # Ollama needs none
+    local_timeout_seconds: float = 120.0
+    local_stt_url: str = "http://127.0.0.1:8080/inference"
+    local_stt_model: str = ""  # sent only when set
+    local_tts_command: str = "piper --output-raw"  # text on stdin, raw s16le mono on stdout
+    local_tts_rate: int = 22050
+    local_sample_rate: int = 16000
+    local_silence_seconds: float = 0.8
+    local_speech_level: float = 0.25  # frame_level() above this counts as speech
+    local_max_utterance_seconds: float = 30.0
+    local_history_messages: int = 24
 
     # --- hands -------------------------------------------------------------
     allow_shell: bool = False

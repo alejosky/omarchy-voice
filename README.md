@@ -11,7 +11,8 @@ local tools carry out desktop actions through a policy gate.
 - Controls applications, windows, workspaces, and desktop settings.
 - Reads browser pages and managed terminals, with OCR when text is unavailable.
 - Discovers commands, shortcuts, and applications from your installed system.
-- Supports Realtime voice and an optional Live backend with delegated tasks.
+- Supports Realtime voice, an optional Live backend with delegated tasks, and a
+  fully local engine using Ollama, whisper.cpp, and Piper.
 - Runs durable coding and analysis tasks with saved artifacts and verification.
 - Inspects physical objects through an on-demand camera preview with configurable
   cloud or local vision models, cropping, and gentle sharpening.
@@ -24,7 +25,8 @@ Example requests:
 - “Look at this connector.”
 - “Tell me when the build finishes.”
 
-OMA starts muted. While listening is enabled, microphone audio goes to OpenAI.
+OMA starts muted. While listening is enabled, microphone audio goes to OpenAI
+(or stays local with the [local engine](docs/local.md)).
 Page text, screenshots, and tool results may also be sent when a task uses them.
 Camera inspections send a selected frame to the configured vision endpoint.
 Cloud API usage is billed to your account. Read the [security policy](SECURITY.md) before
@@ -119,6 +121,7 @@ interruptions; an [example configuration](share/echo-cancel.conf) is included.
 | --- | --- |
 | [Live backend](docs/live.md) | Setup, usage controls, browser delegation, recovery |
 | [Task workers](docs/task-workers.md) | Submit, inspect, cancel, and resume durable work |
+| [Local engine](docs/local.md) | Ollama, whisper.cpp and Piper setup, limits |
 | [OMA Vision](docs/vision.md) | Camera setup, model switching, crop, privacy, and latency |
 | [Diagnostics](docs/diagnostics.md) | Troubleshooting, latency, and private logs |
 | [System discovery](docs/omarchy-architecture.md) | How OMA reads the installed desktop's capabilities |

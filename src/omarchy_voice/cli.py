@@ -63,6 +63,9 @@ def cmd_run(args, config) -> int:
     if config.engine == "live":
         from . import live
         return live.run(config)
+    if config.engine == "local":
+        from . import local
+        return local.run(config)
     if config.engine != "realtime":
         print(f"unknown voice engine: {config.engine}", file=sys.stderr)
         return 1
@@ -170,16 +173,30 @@ def cmd_doctor(args, config) -> int:
     except ValueError as exc:
         print(f"  ✗ {exc}")
 
-    print(_bold("openai"))
-    key = bool(os.environ.get(config.api_key_env))
-    print(f"  {_tick(key)} {config.api_key_env}"
-          + ("" if key else f"  (put it in {cfg.ENV_FILE})"))
-    print(f"  → planner model {config.planner_model} (`omarchy-voice say`)")
+    if config.engine == "local":
+        from . import local
+        print(_bold("local"))
+        print(f"  → language model {config.local_model} at {config.local_base_url}")
+        print(f"  → speech to text at {config.local_stt_url}; TTS `{config.local_tts_command}`")
+        print("  → nothing leaves this machine unless local.* URLs point elsewhere")
+        if config.local_api_key_env:
+            key = bool(os.environ.get(config.local_api_key_env))
+            print(f"  {_tick(key)} {config.local_api_key_env}")
+        for problem in local.config_problems(config):
+            print(f"  {_tick(False)} {problem}")
+        for note in local.reachability(config):
+            print(f"  {_tick(False)} {note}")
+    else:
+        print(_bold("openai"))
+        key = bool(os.environ.get(config.api_key_env))
+        print(f"  {_tick(key)} {config.api_key_env}"
+              + ("" if key else f"  (put it in {cfg.ENV_FILE})"))
+        print(f"  → planner model {config.planner_model} (`omarchy-voice say`)")
     if config.engine == "live":
         print(f"  → Live model {config.live_model}, voice {config.live_voice}")
         print(f"  → backend {config.live_backend_model}, max output {config.live_max_output_tokens}")
         print("  → Live voice: $0.05/minute plus backend usage; disconnects on mute")
-    else:
+    elif config.engine != "local":
         print(f"  → realtime model {config.realtime_model}, voice {config.realtime_voice}")
     if config.tasks_enabled:
         from .tasks import validate_config
@@ -199,24 +216,29 @@ def cmd_doctor(args, config) -> int:
         print(f"  {_tick(True)} per-install safety identifier at {cfg.SAFETY_ID_FILE}")
 
     print(_bold("\nears"))
-    problems = realtime_mod.check_ready(config)
+    problems = [] if config.engine == "local" else realtime_mod.check_ready(config)
     if config.engine == "live":
         from .live import config_problems
         problems.extend(config_problems(config))
-    elif config.engine != "realtime":
+    elif config.engine not in ("realtime", "local"):
         problems.append(f"unknown voice engine: {config.engine}")
     if problems:
         for problem in problems:
             print(f"  {_tick(False)} {problem}")
-    else:
+    elif config.engine != "local":
         print(f"  {_tick(True)} websockets, API key, and PipeWire tools all present")
-    if config.engine == "live":
+    if config.engine == "local":
+        print("  → local engine: energy endpointing, whisper.cpp, Ollama, toggle-only")
+    elif config.engine == "live":
         print("  → OpenAI Live with Responses delegation, toggle-only")
         print(f"  → session limit {config.live_max_session_seconds:g}s; no connection at boot")
     else:
         print(f"  → OpenAI Realtime (speech to speech), "
               f"{config.realtime_turn_detection}, toggle-only")
-    print("  ! while listening is on, room audio streams continuously to OpenAI.")
+    if config.engine == "local":
+        print("  ! while listening is on, room audio goes to the configured local.stt_url only.")
+    else:
+        print("  ! while listening is on, room audio streams continuously to OpenAI.")
     print("    It starts off, and only SUPER + SHIFT + V turns it on. Toggling")
     print("    off kills the recorder, so nothing is captured while muted.")
     source = config.device or realtime_mod.default_source()
@@ -331,7 +353,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_say)
 
     p = sub.add_parser("run", help="start the listening daemon")
-    p.add_argument("--engine", choices=("realtime", "live"),
+    p.add_argument("--engine", choices=("realtime", "live", "local"),
                    help="override the configured voice backend")
     p.set_defaults(func=cmd_run)
 

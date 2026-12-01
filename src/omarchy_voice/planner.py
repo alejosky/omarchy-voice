@@ -84,11 +84,12 @@ class Planner:
         return turn
 
     def _loop(self, text: str, turn: Turn) -> str:
-        key = os.environ.get(self.config.api_key_env, "")
-        if not key:
+        local = self.config.engine == "local"
+        key_env = self.config.local_api_key_env if local else self.config.api_key_env
+        key = os.environ.get(key_env, "") if key_env else ""
+        if key_env and not key:
             raise PlannerUnavailable(
-                f"{self.config.api_key_env} is not set — "
-                "put it in ~/.config/omarchy-voice/env")
+                f"{key_env} is not set — put it in ~/.config/omarchy-voice/env")
 
         messages: list[dict] = [
             {"role": "system", "content": _system_prompt(self.config)},
@@ -143,21 +144,18 @@ class Planner:
 
 
 def _chat(messages: list[dict], tools: list[dict], config: Config, key: str) -> dict:
+    local = config.engine == "local"
     body = json.dumps({
-        "model": config.planner_model,
+        "model": config.local_model if local else config.planner_model,
         "messages": messages,
         "tools": tools,
         "tool_choice": "auto",
     }).encode()
-    request = urllib.request.Request(
-        CHAT_URL,
-        data=body,
-        headers={
-            "Authorization": f"Bearer {key}",
-            "Content-Type": "application/json",
-        },
-        method="POST",
-    )
+    headers = {"Content-Type": "application/json"}
+    if key:
+        headers["Authorization"] = f"Bearer {key}"
+    url = config.local_base_url.rstrip("/") + "/chat/completions" if local else CHAT_URL
+    request = urllib.request.Request(url, data=body, headers=headers, method="POST")
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             return json.loads(response.read())

@@ -12,7 +12,7 @@ api_key_env = "OPENAI_API_KEY"
 # round is also a turn against the API's per-minute token budget.
 max_turns = 12
 # Voice daemon backend. Realtime remains the default during Live evaluation.
-engine = "realtime"       # realtime | live; or `omarchy-voice run --engine live`
+engine = "realtime"       # realtime | live | local; or `omarchy-voice run --engine local`
 
 [vision]
 # Camera stays OFF until requested; start shows preview, inspect sends one frame.
@@ -37,6 +37,22 @@ sharpen = 0.4                      # gentle sharpening; 0 disables (range 0–1.
 idle_seconds = 90
 max_session_seconds = 600
 max_requests = 20                  # no automatic background analysis or retries
+
+[local]
+# Fully local engine (engine = "local"); see docs/local.md.
+model = "qwen3:8b"                        # any tool-calling model served by Ollama
+base_url = "http://127.0.0.1:11434/v1"    # HTTPS, or HTTP on loopback only
+api_key_env = ""                          # Ollama needs none
+timeout_seconds = 120
+stt_url = "http://127.0.0.1:8080/inference"   # whisper.cpp `whisper-server`
+stt_model = ""                            # sent only when set
+tts_command = "piper --output-raw"        # text on stdin, raw s16le mono on stdout
+tts_rate = 22050                          # sample rate the TTS command emits
+sample_rate = 16000
+silence_seconds = 0.8                     # quiet that ends an utterance
+speech_level = 0.25                       # raise in noisy rooms
+max_utterance_seconds = 30
+history_messages = 24
 
 [live]
 model = "gpt-live-1"
